@@ -30,7 +30,16 @@ jobs:
 
       - name: Build debug APK
         working-directory: MoriAI_V2
-        run: gradle assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Show error on the summary page
+        if: failure()
+        run: |
+          { grep -E "^e:" MoriAI_V2/build.log; grep -A12 "What went wrong" MoriAI_V2/build.log; } | head -40 > error.txt || true
+          { echo '```'; cat error.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "::error::$(sed 's/%/%25/g' error.txt | awk '{printf "%s%%0A", $0}')"
 
       - uses: actions/upload-artifact@v4
         with:
